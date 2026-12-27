@@ -1,0 +1,139 @@
+{
+  "info": {
+    "name": "Krikbuzz Live API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "matchId", "value": "demo" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Signup",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Demo Fan\",\n  \"email\": \"fan@example.com\",\n  \"password\": \"fan-demo-123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"fan@krikbuzz.local\",\n  \"password\": \"fan-demo-123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List Matches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches"
+      }
+    },
+    {
+      "name": "Match Detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}"
+      }
+    },
+    {
+      "name": "Balls Since Sequence",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/balls?since=0"
+      }
+    },
+    {
+      "name": "Submit Prediction",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/predictions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"innings\": 1,\n  \"over\": 1,\n  \"bucket\": \"6-10\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Leaderboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/leaderboard"
+      }
+    },
+    {
+      "name": "Chat History",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/chat?limit=50"
+      }
+    },
+    {
+      "name": "Send Chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"India needs 20 runs!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Ask Match",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/ask",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"What is the current score?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Innings Summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/innings/1/summary"
+      }
+    },
+    {
+      "name": "Start Demo Simulation",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/simulate"
+      }
+    }
+  ]
+}

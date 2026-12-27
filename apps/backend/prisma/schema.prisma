@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  FAN
+  ADMIN
+}
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  ABANDONED
+}
+
+enum ExtraType {
+  NONE
+  WIDE
+  NO_BALL
+  BYE
+  LEG_BYE
+  PENALTY
+}
+
+enum DismissalType {
+  BOWLED
+  CAUGHT
+  LBW
+  RUN_OUT
+  STUMPED
+  HIT_WICKET
+  RETIRED_HURT
+  OBSTRUCTING_FIELD
+  OTHER
+}
+
+enum InningsStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum BallCommentaryJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum InningsSummaryStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         UserRole      @default(FAN)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+}
+
+model Match {
+  id             String         @id @default(cuid())
+  title          String
+  status         MatchStatus    @default(SCHEDULED)
+  currentInnings Int            @default(1)
+  inningsLimit   Int            @default(2)
+  maxOvers       Int?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  balls          Ball[]
+  predictions    Prediction[]
+  chatMessages   ChatMessage[]
+  innings        MatchInnings[]
+  overResults    OverResult[]
+  inningsSummaries InningsSummary[]
+
+  @@index([status])
+}
+
+model Ball {
+  id             String         @id @default(cuid())
+  matchId        String
+  idempotencyKey String?
+  innings        Int
+  seq            Int
+  overNumber     Int
+  ballNumber     Int
+  batsman        String
+  bowler         String
+  batterRuns     Int            @default(0)
+  extras         Int            @default(0)
+  totalRuns      Int            @default(0)
+  extraType      ExtraType      @default(NONE)
+  isLegal        Boolean        @default(true)
+  isWicket       Boolean        @default(false)
+  dismissalType  DismissalType?
+  commentary     String?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  match          Match          @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  commentaryJob  BallCommentaryJob?
+
+  // The unique constraint also creates the matchId + seq index.
+  @@unique([matchId, seq])
+  @@unique([matchId, idempotencyKey])
+  @@index([matchId, innings, overNumber])
+}
+
+model BallCommentaryJob {
+  id                  String                  @id @default(cuid())
+  ballId              String                  @unique
+  status              BallCommentaryJobStatus @default(PENDING)
+  attempts            Int                     @default(0)
+  nextAttemptAt       DateTime                @default(now()) @db.Timestamptz(3)
+  lockedUntil         DateTime?               @db.Timestamptz(3)
+  claimToken          String?
+  generatedCommentary String?
+  createdAt           DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                @updatedAt @db.Timestamptz(3)
+  ball                Ball                    @relation(fields: [ballId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedUntil])
+}
+
+model Prediction {
+  id         String    @id @default(cuid())
+  userId     String
+  matchId    String
+  innings    Int
+  over       Int
+  bucket     String
+  points     Int       @default(0)
+  actualRuns Int?
+  scoredAt   DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match      Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, innings, over])
+  @@index([matchId, innings, over])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model MatchInnings {
+  id            String        @id @default(cuid())
+  matchId       String
+  inningsNumber Int
+  totalRuns     Int           @default(0)
+  wickets       Int           @default(0)
+  legalBalls    Int           @default(0)
+  status        InningsStatus @default(NOT_STARTED)
+  striker       String?
+  nonStriker    String?
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, inningsNumber])
+}
+
+model InningsSummary {
+  id              String              @id @default(cuid())
+  matchId         String
+  inningsNumber   Int
+  status          InningsSummaryStatus @default(PENDING)
+  attempts        Int                 @default(0)
+  nextAttemptAt   DateTime            @default(now()) @db.Timestamptz(3)
+  lockedUntil     DateTime?           @db.Timestamptz(3)
+  claimToken      String?
+  summary         String?
+  moments         Json                @default("[]")
+  topBatter       Json?
+  topBowler       Json?
+  verifiedFacts   Json                @default("{}")
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+  match           Match               @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, inningsNumber])
+  @@index([status, nextAttemptAt])
+  @@index([status, lockedUntil])
+}
+
+model OverResult {
+  id          String   @id @default(cuid())
+  matchId     String
+  innings     Int
+  over        Int
+  totalRuns   Int      @default(0)
+  completedAt DateTime @default(now()) @db.Timestamptz(3)
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, innings, over])
+  @@index([matchId, innings])
+}

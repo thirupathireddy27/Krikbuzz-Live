@@ -1,0 +1,42 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/frontend",
+    "apps/backend",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace @krikbuzz/backend\" \"npm run dev --workspace @krikbuzz/frontend\"",
+    "dev:frontend": "npm run dev --workspace @krikbuzz/frontend",
+    "dev:backend": "npm run dev --workspace @krikbuzz/backend",
+    "db:generate": "npm exec -- prisma generate --config apps/backend/prisma7.config.ts",
+    "db:validate": "npm exec -- prisma validate --config apps/backend/prisma7.config.ts",
+    "db:migrate": "npm exec -- prisma migrate dev --config apps/backend/prisma7.config.ts --",
+    "db:status": "npm exec -- prisma migrate status --config apps/backend/prisma7.config.ts",
+    "db:deploy": "npm exec -- prisma migrate deploy --config apps/backend/prisma7.config.ts",
+    "db:seed": "npm exec -- tsx apps/backend/prisma/seed.ts",
+    "test": "npm exec -- tsx --test apps/backend/test/auth.integration.test.ts apps/backend/test/cricket-scoring.test.ts apps/backend/test/matches.integration.test.ts apps/backend/test/demo-match-simulator.test.ts apps/backend/test/ball-websocket-hub.test.ts apps/backend/test/predictions.integration.test.ts apps/backend/test/chat.integration.test.ts apps/backend/test/gemini-ai.service.test.ts apps/backend/test/match-ask.integration.test.ts apps/backend/test/ball-commentary-worker.test.ts apps/backend/test/deployment.test.ts apps/backend/test/innings-summary.test.ts && npm run test --workspace @krikbuzz/frontend",
+    "test:typecheck": "npm run test:typecheck --workspace @krikbuzz/backend",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "docker:dev": "docker compose up -d",
+    "docker:prod": "docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build",
+    "docker:prod:down": "docker compose --env-file .env.production -f docker-compose.prod.yml down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  }
+}
