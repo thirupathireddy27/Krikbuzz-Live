@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
       allowedHosts: [
         "localhost",
         "127.0.0.1",
-        "krikbuzz-live-frontend-production.up.railway.app"
+        "krikbuzz-live-frontend-production.up.railway.app",
+        ".up.railway.app"
       ]
     },
     server: {
@@ -19,7 +20,8 @@ export default defineConfig(({ mode }) => {
       allowedHosts: [
         "localhost",
         "127.0.0.1",
-        "krikbuzz-live-frontend-production.up.railway.app"
+        "krikbuzz-live-frontend-production.up.railway.app",
+        ".up.railway.app"
       ],
       proxy: {
         "/api": env.VITE_API_PROXY_TARGET ?? "http://localhost:3000"
