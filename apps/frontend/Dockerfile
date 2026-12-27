@@ -9,7 +9,7 @@ COPY apps/frontend ./apps/frontend
 RUN npm run build --workspace @krikbuzz/frontend
 
 FROM nginx:1.27-alpine AS runtime
-COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/frontend/nginx.railway.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \

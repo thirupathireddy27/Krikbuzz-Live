@@ -45,7 +45,7 @@ export function useMatchSocket(matchId: string) {
       const configured = import.meta.env.VITE_WS_URL as string | undefined;
       const url =
         configured ??
-        `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:4000/ws`;
+        `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
       const socket = new WebSocket(
         `${url}?matchId=${encodeURIComponent(matchId)}&since=${since}`
       );

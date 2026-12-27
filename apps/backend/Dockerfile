@@ -18,7 +18,7 @@ COPY apps/frontend/package.json ./apps/frontend/package.json
 COPY apps/backend/package.json ./apps/backend/package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/backend/dist ./apps/backend/dist
-COPY --from=build /app/apps/backend/src/generated ./apps/backend/src/generated
+COPY --from=build /app/apps/backend/src ./apps/backend/src
 COPY --from=build /app/apps/backend/prisma ./apps/backend/prisma
 COPY --from=build /app/apps/backend/prisma7.config.ts ./apps/backend/prisma7.config.ts
 RUN mkdir -p /var/log/krikbuzz && chown -R node:node /var/log/krikbuzz

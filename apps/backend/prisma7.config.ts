@@ -1,8 +1,11 @@
 import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 import { normalizeDatabaseUrl } from "./src/database-config.js";
 
-const databaseUrl = normalizeDatabaseUrl(env("DATABASE_URL"));
+const databaseUrl = normalizeDatabaseUrl(
+  process.env.DATABASE_URL ??
+    "postgresql://postgres:postgres@localhost:5432/postgres"
+);
 const prismaDatabaseUrl = new URL(databaseUrl);
 
 if (prismaDatabaseUrl.hostname.endsWith(".supabase.co") ||
