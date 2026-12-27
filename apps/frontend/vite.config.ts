@@ -6,7 +6,21 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    preview: {
+      host: "0.0.0.0",
+      allowedHosts: [
+        "localhost",
+        "127.0.0.1",
+        "krikbuzz-live-frontend-production.up.railway.app"
+      ]
+    },
     server: {
+      host: "0.0.0.0",
+      allowedHosts: [
+        "localhost",
+        "127.0.0.1",
+        "krikbuzz-live-frontend-production.up.railway.app"
+      ],
       proxy: {
         "/api": env.VITE_API_PROXY_TARGET ?? "http://localhost:3000"
       }
