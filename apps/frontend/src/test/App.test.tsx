@@ -9,6 +9,7 @@ import {
 import type { MatchDetail } from "../types";
 import { normalizeMatchDetail } from "../pages/MatchCentrePage";
 import { resolveWebSocketUrl } from "../hooks/useMatchSocket";
+import { resolveApiBaseUrl } from "../lib/api";
 
 afterEach(() => {
   cleanup();
@@ -135,5 +136,11 @@ describe("Krikbuzz frontend", () => {
     expect(resolveWebSocketUrl("localhost:5173", "http:")).toBe(
       "ws://localhost:3000/ws"
     );
+  });
+
+  it("derives the Railway backend API origin", () => {
+    expect(
+      resolveApiBaseUrl("https:", "krikbuzz-frontend-production.up.railway.app")
+    ).toBe("https://krikbuzz-backend-production.up.railway.app");
   });
 });

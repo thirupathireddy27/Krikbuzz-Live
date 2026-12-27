@@ -214,6 +214,8 @@ Clients persist the last successfully received sequence and reconnect with `sinc
 For local development, set `VITE_WS_URL=ws://localhost:3000/ws`.
 For a deployed frontend, set `VITE_BACKEND_DOMAIN` to the public Railway
 backend domain or set `VITE_WS_URL` to the exact `wss://` WebSocket URL.
+Set `VITE_API_BASE_URL` to the same backend origin when REST calls must not
+use the frontend origin.
 
 The frontend is installable through `manifest.webmanifest` and registers
 `sw.js` in production builds. The service worker precaches the app shell and

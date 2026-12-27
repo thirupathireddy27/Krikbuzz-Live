@@ -159,7 +159,10 @@ export function useMatchSocket(matchId: string) {
         if (!navigator.onLine) {
           return;
         }
-        const delay = Math.min(1000 * 2 ** retryRef.current, 15000);
+        const delay =
+          retryRef.current < 6
+            ? Math.min(1000 * 2 ** retryRef.current, 30000)
+            : 30000;
         retryRef.current += 1;
         reconnectTimer = window.setTimeout(connect, delay);
       };

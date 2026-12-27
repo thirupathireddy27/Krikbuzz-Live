@@ -8,6 +8,54 @@ import type {
   InningsSummaryResponse
 } from "../types";
 
+export function resolveApiBaseUrl(
+  frontendProtocol: string,
+  frontendHost: string,
+  configuredUrl?: string,
+  backendDomain?: string
+): string {
+  const directUrl = configuredUrl?.trim();
+  if (directUrl) {
+    return directUrl.replace(/\/+$/u, "");
+  }
+
+  const configuredDomain = backendDomain?.trim();
+  if (configuredDomain) {
+    const normalizedDomain = configuredDomain
+      .replace(/^https?:\/\//u, "")
+      .replace(/\/+$/u, "");
+    const protocol = frontendProtocol === "https:" ? "https:" : "http:";
+    return `${protocol}//${normalizedDomain}`;
+  }
+
+  if (
+    frontendProtocol === "https:" &&
+    frontendHost.startsWith("krikbuzz-frontend")
+  ) {
+    const backendHost = frontendHost.replace("frontend", "backend");
+    return `https://${backendHost}`;
+  }
+
+  if (
+    frontendProtocol === "http:" &&
+    (frontendHost.startsWith("localhost") ||
+      frontendHost.startsWith("127.0.0.1"))
+  ) {
+    return "http://localhost:3000";
+  }
+
+  return "";
+}
+
+export function getApiBaseUrl(): string {
+  return resolveApiBaseUrl(
+    window.location.protocol,
+    window.location.host,
+    import.meta.env.VITE_API_BASE_URL as string | undefined,
+    import.meta.env.VITE_BACKEND_DOMAIN as string | undefined
+  );
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -30,7 +78,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`/api${path}`, { ...init, headers });
+  const response = await fetch(`${getApiBaseUrl()}/api${path}`, {
+    ...init,
+    headers
+  });
   const body = (await response.json().catch(() => null)) as
     T | { error?: { code?: string; message?: string } } | null;
 
