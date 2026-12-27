@@ -29,14 +29,6 @@ export function resolveApiBaseUrl(
   }
 
   if (
-    frontendProtocol === "https:" &&
-    frontendHost.startsWith("krikbuzz-frontend")
-  ) {
-    const backendHost = frontendHost.replace("frontend", "backend");
-    return `https://${backendHost}`;
-  }
-
-  if (
     frontendProtocol === "http:" &&
     (frontendHost.startsWith("localhost") ||
       frontendHost.startsWith("127.0.0.1"))
@@ -48,12 +40,18 @@ export function resolveApiBaseUrl(
 }
 
 export function getApiBaseUrl(): string {
-  return resolveApiBaseUrl(
+  const baseUrl = resolveApiBaseUrl(
     window.location.protocol,
     window.location.host,
     import.meta.env.VITE_API_BASE_URL as string | undefined,
     import.meta.env.VITE_BACKEND_DOMAIN as string | undefined
   );
+  if (!baseUrl) {
+    throw new Error(
+      "Frontend backend URL is not configured. Set VITE_API_BASE_URL."
+    );
+  }
+  return baseUrl;
 }
 
 export class ApiError extends Error {
@@ -121,7 +119,11 @@ export const api = {
       `/matches/${id}/balls?since=${since}`
     ),
   leaderboard: (id: string) =>
-    request<{ leaderboard: LeaderboardEntry[] }>(`/matches/${id}/leaderboard`),
+    id
+      ? request<{ leaderboard: LeaderboardEntry[] }>(
+          `/matches/${encodeURIComponent(id)}/leaderboard`
+        )
+      : Promise.resolve({ leaderboard: [] }),
   chatHistory: (id: string, limit = 50) =>
     request<{ messages: ChatMessage[]; nextCursor: string | null }>(
       `/matches/${id}/chat?limit=${limit}`

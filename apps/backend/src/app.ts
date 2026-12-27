@@ -54,6 +54,10 @@ export function createApp({
     .split(",")
     .map((origin) => origin.trim())
     .map((origin) => origin.replace(/\/+$/u, "").toLowerCase())
+    .concat([
+      "https://krikbuzz-frontend-production.up.railway.app",
+      "https://krikbuzz-frontend.up.railway.app"
+    ])
     .filter(Boolean);
   const corsMiddleware = cors({
     origin(origin, callback) {

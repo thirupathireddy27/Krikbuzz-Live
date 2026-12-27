@@ -90,6 +90,26 @@ describe("production deployment configuration", () => {
     assert.equal(denied.headers["access-control-allow-origin"], undefined);
   });
 
+  it("allows the known Railway frontend origin even with stale CORS configuration", async () => {
+    const frontendOrigin =
+      "https://krikbuzz-frontend-production.up.railway.app";
+    const app = createApp({
+      users: new EmptyUserRepository(),
+      jwtSecret: "deployment-test-secret-at-least-32-bytes",
+      corsOrigin: "https://app.example.com"
+    });
+
+    const response = await request(app)
+      .get("/api/health")
+      .set("Origin", frontendOrigin);
+
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers["access-control-allow-origin"],
+      frontendOrigin
+    );
+  });
+
   it("does not expose secrets in JSON parse errors", async () => {
     const app = createApp({
       users: new EmptyUserRepository(),

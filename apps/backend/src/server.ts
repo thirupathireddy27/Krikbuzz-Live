@@ -275,6 +275,13 @@ async function startServers(): Promise<void> {
     }
   });
   console.log(`Krikbuzz API listening on shared HTTP/WebSocket port ${port}`);
+  console.log(
+    `CORS origins: ${corsOrigin
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+      .join(", ")}`
+  );
   writePersistentLog("info", "Backend and WebSocket listeners started.", {
     port
   });

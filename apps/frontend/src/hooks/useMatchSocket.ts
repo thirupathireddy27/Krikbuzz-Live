@@ -35,14 +35,6 @@ export function resolveWebSocketUrl(
   }
 
   if (
-    frontendProtocol === "https:" &&
-    frontendHost.startsWith("krikbuzz-frontend")
-  ) {
-    const backendHost = frontendHost.replace("frontend", "backend");
-    return `wss://${backendHost}/ws`;
-  }
-
-  if (
     frontendProtocol === "http:" &&
     (frontendHost.startsWith("localhost") ||
       frontendHost.startsWith("127.0.0.1"))
@@ -50,7 +42,7 @@ export function resolveWebSocketUrl(
     return "ws://localhost:3000/ws";
   }
 
-  return `${frontendProtocol === "https:" ? "wss:" : "ws:"}//${frontendHost}/ws`;
+  return "";
 }
 
 const EMPTY: SocketState = {

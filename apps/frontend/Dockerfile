@@ -1,5 +1,11 @@
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG VITE_API_BASE_URL
+ARG VITE_WS_URL
+ARG VITE_BACKEND_DOMAIN
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_WS_URL=$VITE_WS_URL
+ENV VITE_BACKEND_DOMAIN=$VITE_BACKEND_DOMAIN
 COPY package*.json ./
 COPY packages ./packages
 COPY apps/backend/package.json ./apps/backend/package.json

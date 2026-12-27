@@ -112,13 +112,13 @@ describe("Krikbuzz frontend", () => {
     );
   });
 
-  it("derives the Railway backend WebSocket host when the frontend host is configured", () => {
+  it("does not guess a Railway backend WebSocket host", () => {
     expect(
       resolveWebSocketUrl(
         "krikbuzz-frontend-production.up.railway.app",
         "https:"
       )
-    ).toBe("wss://krikbuzz-backend-production.up.railway.app/ws");
+    ).toBe("");
   });
 
   it("uses an explicit backend WebSocket URL in production", () => {
@@ -138,9 +138,9 @@ describe("Krikbuzz frontend", () => {
     );
   });
 
-  it("derives the Railway backend API origin", () => {
+  it("does not guess a Railway backend origin", () => {
     expect(
       resolveApiBaseUrl("https:", "krikbuzz-frontend-production.up.railway.app")
-    ).toBe("https://krikbuzz-backend-production.up.railway.app");
+    ).toBe("");
   });
 });
