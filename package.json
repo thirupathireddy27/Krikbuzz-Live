@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace @krikbuzz/backend\" \"npm run dev --workspace @krikbuzz/frontend\"",
+    "start": "npm run start --workspace @krikbuzz/backend",
     "dev:frontend": "npm run dev --workspace @krikbuzz/frontend",
     "dev:backend": "npm run dev --workspace @krikbuzz/backend",
     "db:generate": "npm exec -- prisma generate --config apps/backend/prisma7.config.ts",
