@@ -88,7 +88,7 @@ Frontend: `http://localhost:5173`
 
 Backend: `http://localhost:3000`
 
-WebSocket: `ws://localhost:4000/ws?matchId=demo&since=0`
+WebSocket: `ws://localhost:3000/ws?matchId=demo&since=0`
 
 ## Environment variables
 
@@ -105,17 +105,17 @@ WebSocket: `ws://localhost:4000/ws?matchId=demo&since=0`
 
 ### Backend
 
-| Variable                       | Description                                        |
-| ------------------------------ | -------------------------------------------------- |
-| `DATABASE_URL`                 | Prisma PostgreSQL connection string                |
-| `REDIS_URL`                    | Redis connection string                            |
-| `JWT_SECRET`                   | Secret of at least 32 bytes; never expose publicly |
-| `JWT_ACCESS_TOKEN_TTL_SECONDS` | Access token lifetime                              |
-| `CORS_ORIGIN`                  | Comma-separated production origins                 |
-| `GEMINI_API_KEY`               | Server-only Google Gemini API key                  |
-| `GEMINI_MODEL`                 | Gemini model ID                                    |
-| `PG_POOL_MAX`                  | PostgreSQL pool maximum                            |
-| `LOG_DIR`                      | Optional persistent application log directory      |
+| Variable                       | Description                                         |
+| ------------------------------ | --------------------------------------------------- |
+| `DATABASE_URL`                 | Prisma PostgreSQL connection string                 |
+| `REDIS_URL`                    | Redis connection string                             |
+| `JWT_SECRET`                   | Secret of at least 32 bytes; never expose publicly  |
+| `JWT_ACCESS_TOKEN_TTL_SECONDS` | Access token lifetime                               |
+| `CORS_ORIGIN`                  | Comma-separated production origins                  |
+| `GEMINI_API_KEY`               | Server-only Google Gemini API key                   |
+| `GEMINI_MODEL`                 | Gemini model ID; recommended: `gemini-flash-latest` |
+| `PG_POOL_MAX`                  | PostgreSQL pool maximum                             |
+| `LOG_DIR`                      | Optional persistent application log directory       |
 
 Never commit `.env` or real API keys.
 
@@ -186,7 +186,7 @@ Protected requests use `Authorization: Bearer <token>`.
 Endpoint:
 
 ```text
-ws://localhost:4000/ws?matchId=demo&since=0
+ws://localhost:3000/ws?matchId=demo&since=0
 ```
 
 Ball event:
@@ -210,6 +210,10 @@ Chat event:
 Clients persist the last successfully received sequence and reconnect with `since=<sequence>`. The server reconciles replay and live events to prevent duplicates and gaps.
 
 ## Progressive Web App
+
+For local development, set `VITE_WS_URL=ws://localhost:3000/ws`.
+For a deployed frontend, set `VITE_BACKEND_DOMAIN` to the public Railway
+backend domain or set `VITE_WS_URL` to the exact `wss://` WebSocket URL.
 
 The frontend is installable through `manifest.webmanifest` and registers
 `sw.js` in production builds. The service worker precaches the app shell and
@@ -246,6 +250,19 @@ See [docs/FINAL_TEST_REPORT.md](docs/FINAL_TEST_REPORT.md) for executed and unre
 7. Configure the public proxy to preserve `Upgrade` and `Connection` headers.
 8. Configure health checks for `/api/health` and frontend `/health`.
 9. Configure log retention and monitoring.
+
+### Gemini and secret rotation
+
+Use `gemini-flash-latest` unless Google has confirmed a key-specific replacement.
+The backend automatically tries `gemini-flash-latest`, `gemini-2.5-flash`, and
+`gemini-2.5-flash-lite` when a configured model returns a 404. This does not
+replace secret rotation.
+
+Before public use, rotate the PostgreSQL password, Redis password, Gemini API
+key, and JWT secret. Remove the old values from Railway, local shells, and
+history, then update the backend environment. Existing JWTs signed with the old
+JWT secret will stop working after rotation. Demo database credentials must not
+be reused outside local development.
 
 ## Demo login credentials
 

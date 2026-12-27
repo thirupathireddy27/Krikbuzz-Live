@@ -30,7 +30,7 @@ export interface GeminiFailure {
 export class GoogleGeminiClient implements GeminiTextGenerator {
   constructor(
     private readonly apiKey: string,
-    private readonly model = "gemini-2.5-flash",
+    private readonly model = "gemini-flash-latest",
     private readonly fetcher: typeof fetch = fetch,
     private readonly timeoutMs = 6000,
     private readonly maxAttempts = 3,
@@ -46,82 +46,94 @@ export class GoogleGeminiClient implements GeminiTextGenerator {
       throw new GeminiUnavailableError();
     }
 
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
-      let response: Response;
-      try {
-        response = await this.fetcher(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-goog-api-key": this.apiKey
-            },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: request.systemInstruction }]
-              },
-              contents: [{ role: "user", parts: [{ text: request.prompt }] }],
-              generationConfig: {
-                ...(request.responseMimeType
-                  ? { responseMimeType: request.responseMimeType }
-                  : {}),
-                ...(request.temperature === undefined
-                  ? {}
-                  : { temperature: request.temperature }),
-                ...(request.maxOutputTokens === undefined
-                  ? {}
-                  : { maxOutputTokens: request.maxOutputTokens })
-              }
-            }),
-            signal: AbortSignal.timeout(this.timeoutMs)
-          }
-        );
-      } catch {
-        this.onFailure({ operation: request.operation, attempt });
-        if (attempt < this.maxAttempts) {
-          await this.retryDelay(200 * 2 ** (attempt - 1));
-          continue;
-        }
-        throw new GeminiUnavailableError();
-      }
+    const candidates = [
+      this.model,
+      "gemini-flash-latest",
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite"
+    ].filter((model, index, all) => all.indexOf(model) === index);
 
-      if (!response.ok) {
+    for (const candidate of candidates) {
+      for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
+        let response: Response;
+        try {
+          response = await this.fetcher(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`,
+            {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                "x-goog-api-key": this.apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: {
+                  parts: [{ text: request.systemInstruction }]
+                },
+                contents: [{ role: "user", parts: [{ text: request.prompt }] }],
+                generationConfig: {
+                  ...(request.responseMimeType
+                    ? { responseMimeType: request.responseMimeType }
+                    : {}),
+                  ...(request.temperature === undefined
+                    ? {}
+                    : { temperature: request.temperature }),
+                  ...(request.maxOutputTokens === undefined
+                    ? {}
+                    : { maxOutputTokens: request.maxOutputTokens })
+                }
+              }),
+              signal: AbortSignal.timeout(this.timeoutMs)
+            }
+          );
+        } catch {
+          this.onFailure({ operation: request.operation, attempt });
+          if (attempt < this.maxAttempts) {
+            await this.retryDelay(200 * 2 ** (attempt - 1));
+            continue;
+          }
+          break;
+        }
+
+        if (!response.ok) {
+          this.onFailure({
+            operation: request.operation,
+            attempt,
+            statusCode: response.status
+          });
+          if (response.status === 404) {
+            break;
+          }
+          if (
+            attempt < this.maxAttempts &&
+            (response.status === 429 || response.status >= 500)
+          ) {
+            await this.retryDelay(200 * 2 ** (attempt - 1));
+            continue;
+          }
+          break;
+        }
+
+        try {
+          const result: unknown = await response.json();
+          const text = extractText(result);
+          if (text) {
+            return text;
+          }
+        } catch {
+          // A malformed or empty provider response is treated like a transient failure.
+        }
+
         this.onFailure({
           operation: request.operation,
           attempt,
           statusCode: response.status
         });
-        if (
-          attempt < this.maxAttempts &&
-          (response.status === 429 || response.status >= 500)
-        ) {
+        if (attempt < this.maxAttempts) {
           await this.retryDelay(200 * 2 ** (attempt - 1));
           continue;
         }
-        throw new GeminiUnavailableError();
+        break;
       }
-
-      try {
-        const result: unknown = await response.json();
-        const text = extractText(result);
-        if (text) {
-          return text;
-        }
-      } catch {
-        // A malformed or empty provider response is treated like a transient failure.
-      }
-
-      this.onFailure({
-        operation: request.operation,
-        attempt,
-        statusCode: response.status
-      });
-      if (attempt < this.maxAttempts) {
-        await this.retryDelay(200 * 2 ** (attempt - 1));
-        continue;
-      }
-      throw new GeminiUnavailableError();
     }
 
     throw new GeminiUnavailableError();

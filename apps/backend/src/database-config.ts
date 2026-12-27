@@ -2,7 +2,9 @@ import type { PoolConfig } from "pg";
 
 export function isSupabaseDatabaseUrl(databaseUrl: string): boolean {
   const hostname = new URL(databaseUrl).hostname.toLowerCase();
-  return hostname.endsWith(".supabase.co") || hostname.endsWith(".supabase.com");
+  return (
+    hostname.endsWith(".supabase.co") || hostname.endsWith(".supabase.com")
+  );
 }
 
 export function normalizeDatabaseUrl(databaseUrl: string): string {

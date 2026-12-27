@@ -83,10 +83,9 @@ function getJwtSecret(): string {
   return secret;
 }
 
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(requiredEnv("PORT"));
 const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 const tokenTtlSeconds = Number(process.env.JWT_ACCESS_TOKEN_TTL_SECONDS ?? 900);
-const websocketPort = Number(process.env.WS_PORT ?? 4000);
 
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be a valid TCP port.");
@@ -95,14 +94,6 @@ if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
 if (!Number.isSafeInteger(tokenTtlSeconds) || tokenTtlSeconds < 1) {
   throw new Error("JWT_ACCESS_TOKEN_TTL_SECONDS must be a positive integer.");
 }
-if (
-  !Number.isSafeInteger(websocketPort) ||
-  websocketPort < 1 ||
-  websocketPort > 65535
-) {
-  throw new Error("WS_PORT must be a valid TCP port.");
-}
-
 const jwtSecret = getJwtSecret();
 const databaseUrl = requiredEnv("DATABASE_URL");
 const postgresConfig = createPostgresPoolConfig(databaseUrl);
@@ -128,7 +119,7 @@ const askRateLimiter = new RedisChatRateLimiter(redisUrl, {
 const geminiAi = new GeminiAiService(
   new GoogleGeminiClient(
     process.env.GEMINI_API_KEY ?? "",
-    process.env.GEMINI_MODEL ?? "gemini-2.5-flash"
+    process.env.GEMINI_MODEL ?? "gemini-flash-latest"
   )
 );
 const commentaryWorker = new BallCommentaryWorker({
@@ -142,14 +133,13 @@ const inningsSummaryWorker = new InningsSummaryWorker({
   generator: new GeminiInningsSummaryGenerator(
     new GoogleGeminiClient(
       process.env.GEMINI_API_KEY ?? "",
-      process.env.GEMINI_MODEL ?? "gemini-2.5-flash"
+      process.env.GEMINI_MODEL ?? "gemini-flash-latest"
     )
   )
 });
 const apiServer = createServer();
-const websocketHttpServer = createServer();
 const websocketServer = new WebSocketServer({
-  server: websocketHttpServer,
+  server: apiServer,
   path: "/ws"
 });
 const websocketHub = createBallWebSocketHub(websocketServer, matches, pubsub, {
@@ -222,14 +212,9 @@ async function shutDown() {
   success =
     (await cleanup("WebSocket hub", () => websocketHub.close())) && success;
   success =
-    (await cleanup("WebSocket listener", async () => {
-      if (!websocketHttpServer.listening) {
-        return;
-      }
+    (await cleanup("WebSocket server", async () => {
       await new Promise<void>((resolve, reject) => {
-        websocketHttpServer.close((error) =>
-          error ? reject(error) : resolve()
-        );
+        websocketServer.close((error) => (error ? reject(error) : resolve()));
       });
     })) && success;
   success =
@@ -287,21 +272,11 @@ async function startServers(): Promise<void> {
       return;
     }
   });
-  await new Promise<void>((resolve, reject) => {
-    websocketHttpServer.once("error", reject);
-    websocketHttpServer.listen(websocketPort, () => {
-      websocketHttpServer.removeListener("error", reject);
-      resolve();
-    });
-  });
   console.log(`Krikbuzz API listening on http://localhost:${port}`);
   writePersistentLog("info", "Backend and WebSocket listeners started.", {
-    apiPort: port,
-    websocketPort
+    port
   });
-  console.log(
-    `Krikbuzz WebSocket hub listening on ws://localhost:${websocketPort}/ws`
-  );
+  console.log(`Krikbuzz WebSocket hub listening on ws://localhost:${port}/ws`);
   commentaryWorker.start();
   inningsSummaryWorker.start();
   const started = await simulator.start();

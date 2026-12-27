@@ -50,6 +50,44 @@ const committedBall: BallRecord = {
 };
 
 describe("Gemini AI service", () => {
+  it("falls back from an unavailable configured model to the stable alias", async () => {
+    const requestedModels: string[] = [];
+    const client = new GoogleGeminiClient(
+      "test-key",
+      "gemini-missing-model",
+      async (input) => {
+        const match = String(input).match(/models\/([^/]+):generateContent/u);
+        if (match?.[1]) {
+          requestedModels.push(match[1]);
+        }
+        if (String(input).includes("gemini-missing-model")) {
+          return new Response("", { status: 404 });
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: "fallback-ready" }] } }]
+          }),
+          { status: 200 }
+        );
+      },
+      1000,
+      1,
+      async () => {},
+      () => {}
+    );
+
+    assert.equal(
+      await client.generate({
+        operation: "commentary",
+        systemInstruction: "Return exactly fallback-ready.",
+        prompt: "{}"
+      }),
+      "fallback-ready"
+    );
+    assert.equal(requestedModels[0], "gemini-missing-model");
+    assert.equal(requestedModels[1], "gemini-flash-latest");
+  });
+
   it("generates commentary only from committed delivery fields", async () => {
     const provider = new MockGeminiProvider(['{"style":"ENERGETIC"}']);
     const ai = new GeminiAiService(provider);

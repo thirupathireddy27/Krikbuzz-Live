@@ -8,8 +8,10 @@ const databaseUrl = normalizeDatabaseUrl(
 );
 const prismaDatabaseUrl = new URL(databaseUrl);
 
-if (prismaDatabaseUrl.hostname.endsWith(".supabase.co") ||
-    prismaDatabaseUrl.hostname.endsWith(".supabase.com")) {
+if (
+  prismaDatabaseUrl.hostname.endsWith(".supabase.co") ||
+  prismaDatabaseUrl.hostname.endsWith(".supabase.com")
+) {
   prismaDatabaseUrl.searchParams.set("sslmode", "no-verify");
 }
 

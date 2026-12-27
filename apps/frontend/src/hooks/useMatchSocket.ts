@@ -42,10 +42,28 @@ export function useMatchSocket(matchId: string) {
         localStorage.getItem(`krikbuzz_seq_${matchId}`) ?? 0
       );
       const since = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
-      const configured = import.meta.env.VITE_WS_URL as string | undefined;
-      const url =
-        configured ??
-        `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
+      const configured = (
+        import.meta.env.VITE_WS_URL as string | undefined
+      )?.trim();
+      const backendDomain = (
+        import.meta.env.VITE_BACKEND_DOMAIN as string | undefined
+      )?.trim();
+      let url: string;
+      if (configured) {
+        url = configured;
+      } else if (backendDomain) {
+        const normalizedDomain = backendDomain
+          .replace(/^https?:\/\//u, "")
+          .replace(/\/+$/u, "");
+        const protocol = normalizedDomain.includes("localhost")
+          ? "ws:"
+          : window.location.protocol === "https:"
+            ? "wss:"
+            : "ws:";
+        url = `${protocol}//${normalizedDomain}/ws`;
+      } else {
+        url = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
+      }
       const socket = new WebSocket(
         `${url}?matchId=${encodeURIComponent(matchId)}&since=${since}`
       );
