@@ -16,6 +16,55 @@ import {
   cacheMatchScorecard,
   readCachedMatchScorecard
 } from "../lib/offlineCache";
+import type {
+  Ball,
+  InningsSummary as InningsSummaryData,
+  MatchDetail
+} from "../types";
+
+export function normalizeMatchDetail(value: unknown): MatchDetail | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const match = value as Partial<MatchDetail>;
+  if (typeof match.id !== "string") {
+    return null;
+  }
+
+  const normalizeInnings = (
+    innings: InningsSummaryData
+  ): InningsSummaryData => ({
+    ...innings,
+    bowlers: Array.isArray(innings.bowlers) ? innings.bowlers : []
+  });
+
+  const innings = Array.isArray(match.innings)
+    ? match.innings.map(normalizeInnings)
+    : [];
+  const balls = Array.isArray(match.balls) ? (match.balls as Ball[]) : [];
+  const currentScore =
+    typeof match.currentScore === "object" && match.currentScore !== null
+      ? normalizeInnings(match.currentScore)
+      : null;
+
+  return {
+    id: match.id,
+    title: typeof match.title === "string" ? match.title : "Match",
+    status: match.status ?? "SCHEDULED",
+    currentInnings:
+      typeof match.currentInnings === "number" ? match.currentInnings : 1,
+    inningsLimit:
+      typeof match.inningsLimit === "number" ? match.inningsLimit : 2,
+    maxOvers: typeof match.maxOvers === "number" ? match.maxOvers : null,
+    createdAt:
+      typeof match.createdAt === "string"
+        ? match.createdAt
+        : new Date(0).toISOString(),
+    innings,
+    currentScore,
+    balls
+  };
+}
 
 export function MatchCentrePage() {
   const { id = "" } = useParams();
@@ -34,7 +83,9 @@ export function MatchCentrePage() {
   const live = useMatchSocket(id);
   const online = useOnlineStatus();
   const cached = useMemo(() => readCachedMatchScorecard(id), [id]);
-  const matchData = detail.data ?? (!online ? (cached?.match ?? null) : null);
+  const matchData = normalizeMatchDetail(
+    detail.data ?? (!online ? (cached?.match ?? null) : null)
+  );
 
   const match = useMemo(() => {
     if (!matchData) return null;

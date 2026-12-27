@@ -7,6 +7,7 @@ import {
   readCachedMatchScorecard
 } from "../lib/offlineCache";
 import type { MatchDetail } from "../types";
+import { normalizeMatchDetail } from "../pages/MatchCentrePage";
 
 afterEach(() => {
   cleanup();
@@ -66,5 +67,21 @@ describe("Krikbuzz frontend", () => {
     expect(restored?.match.id).toBe("demo");
     expect(restored?.match.status).toBe("LIVE");
     expect(restored?.cachedAt).toBeTypeOf("string");
+  });
+
+  it("normalizes incomplete match payloads without crashing array rendering", () => {
+    const normalized = normalizeMatchDetail({
+      id: "demo",
+      title: "Demo",
+      status: "LIVE",
+      currentInnings: 1,
+      inningsLimit: 2,
+      maxOvers: 20,
+      createdAt: "2026-01-01T00:00:00.000Z"
+    });
+
+    expect(normalized?.balls).toEqual([]);
+    expect(normalized?.innings).toEqual([]);
+    expect(normalized?.currentScore).toBeNull();
   });
 });
