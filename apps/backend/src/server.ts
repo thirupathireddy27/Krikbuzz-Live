@@ -272,11 +272,11 @@ async function startServers(): Promise<void> {
       return;
     }
   });
-  console.log(`Krikbuzz API listening on http://localhost:${port}`);
+  console.log(`Krikbuzz API listening on shared HTTP/WebSocket port ${port}`);
   writePersistentLog("info", "Backend and WebSocket listeners started.", {
     port
   });
-  console.log(`Krikbuzz WebSocket hub listening on ws://localhost:${port}/ws`);
+  console.log(`Krikbuzz WebSocket hub listening on /ws on port ${port}`);
   commentaryWorker.start();
   inningsSummaryWorker.start();
   const started = await simulator.start();

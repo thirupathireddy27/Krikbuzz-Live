@@ -96,7 +96,7 @@ export class BallCommentaryWorker {
         job.ball.isWicket ||
         job.ball.totalRuns === 4 ||
         job.ball.totalRuns === 6;
-      const aiIntervalMs = 5_000;
+      const aiIntervalMs = 30_000;
       const canCallAi =
         shouldUseAi && Date.now() - this.lastAiRequestAt >= aiIntervalMs;
       const commentary =

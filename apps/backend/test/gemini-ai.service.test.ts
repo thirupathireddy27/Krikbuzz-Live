@@ -200,6 +200,43 @@ describe("Gemini AI service", () => {
     assert.equal(requests, 1);
   });
 
+  it("opens a cooldown circuit after Gemini service overload", async () => {
+    let requests = 0;
+    const client = new GoogleGeminiClient(
+      "private-test-key",
+      "gemini-test",
+      async () => {
+        requests += 1;
+        return new Response("", {
+          status: 503,
+          headers: { "retry-after": "60" }
+        });
+      },
+      1000,
+      3,
+      async () => {},
+      () => {}
+    );
+
+    await assert.rejects(
+      client.generate({
+        operation: "commentary",
+        systemInstruction: "test",
+        prompt: "{}"
+      }),
+      GeminiUnavailableError
+    );
+    await assert.rejects(
+      client.generate({
+        operation: "commentary",
+        systemInstruction: "test",
+        prompt: "{}"
+      }),
+      GeminiUnavailableError
+    );
+    assert.equal(requests, 3);
+  });
+
   it("retries transient Gemini failures and keeps the API key out of the URL", async () => {
     let attempts = 0;
     const delays: number[] = [];

@@ -116,6 +116,20 @@ export class GoogleGeminiClient implements GeminiTextGenerator {
             this.unavailableUntil = Date.now() + cooldownMs;
             break;
           }
+          if (response.status === 503) {
+            const retryAfter = response.headers.get("retry-after");
+            const retryAfterSeconds = retryAfter ? Number(retryAfter) : 60;
+            if (attempt < this.maxAttempts) {
+              await this.retryDelay(200 * 2 ** (attempt - 1));
+              continue;
+            }
+            const cooldownMs =
+              Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
+                ? Math.min(300_000, Math.max(60_000, retryAfterSeconds * 1000))
+                : 60_000;
+            this.unavailableUntil = Date.now() + cooldownMs;
+            break;
+          }
           if (response.status === 401 || response.status === 403) {
             this.unavailableUntil = Date.now() + 300_000;
             break;
