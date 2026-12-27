@@ -53,24 +53,29 @@ export function createApp({
   const corsOrigins = corsOrigin
     .split(",")
     .map((origin) => origin.trim())
+    .map((origin) => origin.replace(/\/+$/u, "").toLowerCase())
     .filter(Boolean);
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (
-          !origin ||
-          corsOrigins.includes("*") ||
-          corsOrigins.includes(origin)
-        ) {
-          callback(null, true);
-          return;
-        }
-        callback(null, false);
-      },
-      methods: ["GET", "POST", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
-    })
-  );
+  const corsMiddleware = cors({
+    origin(origin, callback) {
+      const normalizedOrigin = origin
+        ?.trim()
+        .replace(/\/+$/u, "")
+        .toLowerCase();
+      if (
+        !origin ||
+        corsOrigins.includes("*") ||
+        (normalizedOrigin && corsOrigins.includes(normalizedOrigin))
+      ) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
+  });
+  app.use(corsMiddleware);
+  app.options(/.*/, corsMiddleware);
   app.use(express.json());
 
   app.get("/api/health", (_request, response) => {

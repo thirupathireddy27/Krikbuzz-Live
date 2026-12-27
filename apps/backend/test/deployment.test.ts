@@ -56,6 +56,40 @@ describe("production deployment configuration", () => {
     assert.equal(denied.headers["access-control-allow-origin"], undefined);
   });
 
+  it("returns CORS preflight headers for the Railway frontend origin", async () => {
+    const frontendOrigin =
+      "https://krikbuzz-frontend-production.up.railway.app";
+    const app = createApp({
+      users: new EmptyUserRepository(),
+      jwtSecret: "deployment-test-secret-at-least-32-bytes",
+      corsOrigin: frontendOrigin
+    });
+
+    const allowed = await request(app)
+      .options("/api/matches")
+      .set("Origin", frontendOrigin)
+      .set("Access-Control-Request-Method", "GET");
+    const denied = await request(app)
+      .options("/api/matches")
+      .set("Origin", "https://attacker.example.com")
+      .set("Access-Control-Request-Method", "GET");
+
+    assert.equal(allowed.status, 204);
+    assert.equal(
+      allowed.headers["access-control-allow-origin"],
+      frontendOrigin
+    );
+    assert.equal(
+      allowed.headers["access-control-allow-methods"],
+      "GET,POST,OPTIONS"
+    );
+    assert.notEqual(
+      denied.headers["access-control-allow-origin"],
+      frontendOrigin
+    );
+    assert.equal(denied.headers["access-control-allow-origin"], undefined);
+  });
+
   it("does not expose secrets in JSON parse errors", async () => {
     const app = createApp({
       users: new EmptyUserRepository(),

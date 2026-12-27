@@ -84,7 +84,9 @@ function getJwtSecret(): string {
 }
 
 const port = Number(requiredEnv("PORT"));
-const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+const corsOrigin =
+  process.env.CORS_ORIGIN ??
+  "http://localhost:5173,https://krikbuzz-frontend-production.up.railway.app";
 const tokenTtlSeconds = Number(process.env.JWT_ACCESS_TOKEN_TTL_SECONDS ?? 900);
 
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
