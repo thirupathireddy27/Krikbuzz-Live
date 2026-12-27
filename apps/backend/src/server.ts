@@ -119,7 +119,7 @@ const askRateLimiter = new RedisChatRateLimiter(redisUrl, {
 const geminiAi = new GeminiAiService(
   new GoogleGeminiClient(
     process.env.GEMINI_API_KEY ?? "",
-    process.env.GEMINI_MODEL ?? "gemini-flash-latest"
+    process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"
   )
 );
 const commentaryWorker = new BallCommentaryWorker({
@@ -133,7 +133,7 @@ const inningsSummaryWorker = new InningsSummaryWorker({
   generator: new GeminiInningsSummaryGenerator(
     new GoogleGeminiClient(
       process.env.GEMINI_API_KEY ?? "",
-      process.env.GEMINI_MODEL ?? "gemini-flash-latest"
+      process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"
     )
   )
 });

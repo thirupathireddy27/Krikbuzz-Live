@@ -50,7 +50,7 @@ const committedBall: BallRecord = {
 };
 
 describe("Gemini AI service", () => {
-  it("falls back from an unavailable configured model to the stable alias", async () => {
+  it("uses only the configured low-cost model", async () => {
     const requestedModels: string[] = [];
     const client = new GoogleGeminiClient(
       "test-key",
@@ -60,15 +60,7 @@ describe("Gemini AI service", () => {
         if (match?.[1]) {
           requestedModels.push(match[1]);
         }
-        if (String(input).includes("gemini-missing-model")) {
-          return new Response("", { status: 404 });
-        }
-        return new Response(
-          JSON.stringify({
-            candidates: [{ content: { parts: [{ text: "fallback-ready" }] } }]
-          }),
-          { status: 200 }
-        );
+        return new Response("", { status: 404 });
       },
       1000,
       1,
@@ -76,16 +68,16 @@ describe("Gemini AI service", () => {
       () => {}
     );
 
-    assert.equal(
-      await client.generate({
+    await assert.rejects(
+      client.generate({
         operation: "commentary",
         systemInstruction: "Return exactly fallback-ready.",
         prompt: "{}"
       }),
-      "fallback-ready"
+      GeminiUnavailableError
     );
     assert.equal(requestedModels[0], "gemini-missing-model");
-    assert.equal(requestedModels[1], "gemini-flash-latest");
+    assert.equal(requestedModels.length, 1);
   });
 
   it("generates commentary only from committed delivery fields", async () => {
@@ -125,6 +117,17 @@ describe("Gemini AI service", () => {
     );
   });
 
+  it("returns verified local commentary when Gemini is unavailable", async () => {
+    const ai = new GeminiAiService({
+      generate: async () => {
+        throw new GeminiUnavailableError();
+      }
+    });
+
+    const commentary = await ai.generateBallCommentary(committedBall);
+    assert.equal(commentary, "Bowler One to Batter One: 1 batter run.");
+  });
+
   it("uses Gemini only to classify supported question intents", async () => {
     const provider = new MockGeminiProvider(['{"intent":"TOP_SCORER"}']);
     const ai = new GeminiAiService(provider);
@@ -158,6 +161,43 @@ describe("Gemini AI service", () => {
       new MockGeminiProvider(['{"allowed":false}'])
     );
     await assert.rejects(blocked.moderate("abusive"), ChatMessageRejectedError);
+  });
+
+  it("opens a cooldown circuit after Gemini rate limiting", async () => {
+    let requests = 0;
+    const client = new GoogleGeminiClient(
+      "private-test-key",
+      "gemini-test",
+      async () => {
+        requests += 1;
+        return new Response("", {
+          status: 429,
+          headers: { "retry-after": "60" }
+        });
+      },
+      1000,
+      3,
+      async () => {},
+      () => {}
+    );
+
+    await assert.rejects(
+      client.generate({
+        operation: "commentary",
+        systemInstruction: "test",
+        prompt: "{}"
+      }),
+      GeminiUnavailableError
+    );
+    await assert.rejects(
+      client.generate({
+        operation: "commentary",
+        systemInstruction: "test",
+        prompt: "{}"
+      }),
+      GeminiUnavailableError
+    );
+    assert.equal(requests, 1);
   });
 
   it("retries transient Gemini failures and keeps the API key out of the URL", async () => {

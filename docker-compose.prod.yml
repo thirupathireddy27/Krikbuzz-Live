@@ -80,7 +80,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       JWT_ACCESS_TOKEN_TTL_SECONDS: ${JWT_ACCESS_TOKEN_TTL_SECONDS:-900}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       LOG_DIR: /var/log/krikbuzz
     volumes:
       - backend_logs:/var/log/krikbuzz

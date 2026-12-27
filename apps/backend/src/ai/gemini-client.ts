@@ -28,12 +28,14 @@ export interface GeminiFailure {
 }
 
 export class GoogleGeminiClient implements GeminiTextGenerator {
+  private unavailableUntil = 0;
+
   constructor(
     private readonly apiKey: string,
-    private readonly model = "gemini-flash-latest",
+    private readonly model = "gemini-3.5-flash-lite",
     private readonly fetcher: typeof fetch = fetch,
     private readonly timeoutMs = 6000,
-    private readonly maxAttempts = 3,
+    private readonly maxAttempts = 2,
     private readonly retryDelay: (milliseconds: number) => Promise<void> = (
       milliseconds
     ) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
@@ -45,15 +47,16 @@ export class GoogleGeminiClient implements GeminiTextGenerator {
     if (!this.apiKey || !this.model) {
       throw new GeminiUnavailableError();
     }
+    if (Date.now() < this.unavailableUntil) {
+      throw new GeminiUnavailableError();
+    }
 
-    const candidates = [
-      this.model,
-      "gemini-flash-latest",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite"
-    ].filter((model, index, all) => all.indexOf(model) === index);
+    const candidates = [this.model];
 
     for (const candidate of candidates) {
+      if (Date.now() < this.unavailableUntil) {
+        break;
+      }
       for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
         let response: Response;
         try {
@@ -101,6 +104,20 @@ export class GoogleGeminiClient implements GeminiTextGenerator {
             statusCode: response.status
           });
           if (response.status === 404) {
+            break;
+          }
+          if (response.status === 429) {
+            const retryAfter = response.headers.get("retry-after");
+            const retryAfterSeconds = retryAfter ? Number(retryAfter) : 60;
+            const cooldownMs =
+              Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0
+                ? Math.min(300_000, Math.max(60_000, retryAfterSeconds * 1000))
+                : 60_000;
+            this.unavailableUntil = Date.now() + cooldownMs;
+            break;
+          }
+          if (response.status === 401 || response.status === 403) {
+            this.unavailableUntil = Date.now() + 300_000;
             break;
           }
           if (

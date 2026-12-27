@@ -105,17 +105,17 @@ WebSocket: `ws://localhost:3000/ws?matchId=demo&since=0`
 
 ### Backend
 
-| Variable                       | Description                                         |
-| ------------------------------ | --------------------------------------------------- |
-| `DATABASE_URL`                 | Prisma PostgreSQL connection string                 |
-| `REDIS_URL`                    | Redis connection string                             |
-| `JWT_SECRET`                   | Secret of at least 32 bytes; never expose publicly  |
-| `JWT_ACCESS_TOKEN_TTL_SECONDS` | Access token lifetime                               |
-| `CORS_ORIGIN`                  | Comma-separated production origins                  |
-| `GEMINI_API_KEY`               | Server-only Google Gemini API key                   |
-| `GEMINI_MODEL`                 | Gemini model ID; recommended: `gemini-flash-latest` |
-| `PG_POOL_MAX`                  | PostgreSQL pool maximum                             |
-| `LOG_DIR`                      | Optional persistent application log directory       |
+| Variable                       | Description                                           |
+| ------------------------------ | ----------------------------------------------------- |
+| `DATABASE_URL`                 | Prisma PostgreSQL connection string                   |
+| `REDIS_URL`                    | Redis connection string                               |
+| `JWT_SECRET`                   | Secret of at least 32 bytes; never expose publicly    |
+| `JWT_ACCESS_TOKEN_TTL_SECONDS` | Access token lifetime                                 |
+| `CORS_ORIGIN`                  | Comma-separated production origins                    |
+| `GEMINI_API_KEY`               | Server-only Google Gemini API key                     |
+| `GEMINI_MODEL`                 | Gemini model ID; recommended: `gemini-3.5-flash-lite` |
+| `PG_POOL_MAX`                  | PostgreSQL pool maximum                               |
+| `LOG_DIR`                      | Optional persistent application log directory         |
 
 Never commit `.env` or real API keys.
 
@@ -253,10 +253,10 @@ See [docs/FINAL_TEST_REPORT.md](docs/FINAL_TEST_REPORT.md) for executed and unre
 
 ### Gemini and secret rotation
 
-Use `gemini-flash-latest` unless Google has confirmed a key-specific replacement.
-The backend automatically tries `gemini-flash-latest`, `gemini-2.5-flash`, and
-`gemini-2.5-flash-lite` when a configured model returns a 404. This does not
-replace secret rotation.
+Use `gemini-3.5-flash-lite`, the low-cost model selected for cricket
+commentary, moderation, and intent classification. Commentary jobs only call
+Gemini for selected important deliveries; normal deliveries use deterministic
+verified-fact commentary. This does not replace secret rotation.
 
 Before public use, rotate the PostgreSQL password, Redis password, Gemini API
 key, and JWT secret. Remove the old values from Railway, local shells, and

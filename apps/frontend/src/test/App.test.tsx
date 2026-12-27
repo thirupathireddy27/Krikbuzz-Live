@@ -8,6 +8,7 @@ import {
 } from "../lib/offlineCache";
 import type { MatchDetail } from "../types";
 import { normalizeMatchDetail } from "../pages/MatchCentrePage";
+import { resolveWebSocketUrl } from "../hooks/useMatchSocket";
 
 afterEach(() => {
   cleanup();
@@ -83,5 +84,56 @@ describe("Krikbuzz frontend", () => {
     expect(normalized?.balls).toEqual([]);
     expect(normalized?.innings).toEqual([]);
     expect(normalized?.currentScore).toBeNull();
+  });
+
+  it("renders login fields with names and dark autofill-safe styling", () => {
+    window.history.pushState({}, "", "/login");
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { retry: false } }
+          })
+        }
+      >
+        <App />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+    expect(document.querySelector('input[name="email"]')).toHaveAttribute(
+      "autocomplete",
+      "email"
+    );
+    expect(document.querySelector('input[name="password"]')).toHaveAttribute(
+      "autocomplete",
+      "current-password"
+    );
+  });
+
+  it("derives the Railway backend WebSocket host when the frontend host is configured", () => {
+    expect(
+      resolveWebSocketUrl(
+        "krikbuzz-frontend-production.up.railway.app",
+        "https:"
+      )
+    ).toBe("wss://krikbuzz-backend-production.up.railway.app/ws");
+  });
+
+  it("uses an explicit backend WebSocket URL in production", () => {
+    expect(
+      resolveWebSocketUrl(
+        "app.example.com",
+        "https:",
+        "wss://api.example.com/ws",
+        "ignored.example.com"
+      )
+    ).toBe("wss://api.example.com/ws");
+  });
+
+  it("uses the local backend port outside production", () => {
+    expect(resolveWebSocketUrl("localhost:5173", "http:")).toBe(
+      "ws://localhost:3000/ws"
+    );
   });
 });

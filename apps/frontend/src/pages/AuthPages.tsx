@@ -14,9 +14,9 @@ function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-10">
-      <section className="panel w-full rounded-3xl p-6 sm:p-8">
-        <div className="mb-7">
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-8 sm:py-12">
+      <section className="panel w-full rounded-3xl p-5 sm:p-8">
+        <div className="mb-6">
           <p className="mb-2 text-xs font-black uppercase tracking-[0.22em] text-emerald-400">
             Krikbuzz Live
           </p>
@@ -65,32 +65,41 @@ export function LoginPage() {
     >
       <form className="space-y-4" onSubmit={submit}>
         <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-300">
+          <span className="mb-2 block text-sm font-semibold text-slate-300">
             Email
           </span>
-          <div className="flex items-center rounded-xl border border-white/10 bg-navy-950/60 px-3 focus-within:border-emerald-400/60">
-            <Mail size={17} className="text-slate-500" />
+          <div className="auth-field">
+            <Mail size={18} className="auth-field-icon" aria-hidden="true" />
             <input
-              className="h-12 w-full bg-transparent px-3 text-sm outline-none"
+              className="auth-input"
               type="email"
+              name="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
               autoComplete="email"
+              spellCheck={false}
               required
             />
           </div>
         </label>
         <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-300">
+          <span className="mb-2 block text-sm font-semibold text-slate-300">
             Password
           </span>
-          <div className="flex items-center rounded-xl border border-white/10 bg-navy-950/60 px-3 focus-within:border-emerald-400/60">
-            <LockKeyhole size={17} className="text-slate-500" />
+          <div className="auth-field">
+            <LockKeyhole
+              size={18}
+              className="auth-field-icon"
+              aria-hidden="true"
+            />
             <input
-              className="h-12 w-full bg-transparent px-3 text-sm outline-none"
+              className="auth-input"
               type="password"
+              name="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
               autoComplete="current-password"
               required
             />
@@ -159,47 +168,62 @@ export function SignupPage() {
     >
       <form className="space-y-4" onSubmit={submit}>
         <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-300">
+          <span className="mb-2 block text-sm font-semibold text-slate-300">
             Display name
           </span>
-          <div className="flex items-center rounded-xl border border-white/10 bg-navy-950/60 px-3 focus-within:border-emerald-400/60">
-            <UserRound size={17} className="text-slate-500" />
+          <div className="auth-field">
+            <UserRound
+              size={18}
+              className="auth-field-icon"
+              aria-hidden="true"
+            />
             <input
-              className="h-12 w-full bg-transparent px-3 text-sm outline-none"
+              className="auth-input"
+              name="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
+              placeholder="Your name"
               autoComplete="name"
               required
             />
           </div>
         </label>
         <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-300">
+          <span className="mb-2 block text-sm font-semibold text-slate-300">
             Email
           </span>
-          <div className="flex items-center rounded-xl border border-white/10 bg-navy-950/60 px-3 focus-within:border-emerald-400/60">
-            <Mail size={17} className="text-slate-500" />
+          <div className="auth-field">
+            <Mail size={18} className="auth-field-icon" aria-hidden="true" />
             <input
-              className="h-12 w-full bg-transparent px-3 text-sm outline-none"
+              className="auth-input"
               type="email"
+              name="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
               autoComplete="email"
+              spellCheck={false}
               required
             />
           </div>
         </label>
         <label className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-300">
+          <span className="mb-2 block text-sm font-semibold text-slate-300">
             Password
           </span>
-          <div className="flex items-center rounded-xl border border-white/10 bg-navy-950/60 px-3 focus-within:border-emerald-400/60">
-            <LockKeyhole size={17} className="text-slate-500" />
+          <div className="auth-field">
+            <LockKeyhole
+              size={18}
+              className="auth-field-icon"
+              aria-hidden="true"
+            />
             <input
-              className="h-12 w-full bg-transparent px-3 text-sm outline-none"
+              className="auth-input"
               type="password"
+              name="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               minLength={8}
               required

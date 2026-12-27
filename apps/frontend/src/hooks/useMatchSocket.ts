@@ -10,6 +10,49 @@ interface SocketState {
   online: boolean;
 }
 
+export function resolveWebSocketUrl(
+  frontendHost: string,
+  frontendProtocol: string,
+  configuredUrl?: string,
+  backendDomain?: string
+): string {
+  const directUrl = configuredUrl?.trim();
+  if (directUrl) {
+    return directUrl;
+  }
+
+  const configuredDomain = backendDomain?.trim();
+  if (configuredDomain) {
+    const normalizedDomain = configuredDomain
+      .replace(/^https?:\/\//u, "")
+      .replace(/\/+$/u, "");
+    const protocol = normalizedDomain.includes("localhost")
+      ? "ws:"
+      : frontendProtocol === "https:"
+        ? "wss:"
+        : "ws:";
+    return `${protocol}//${normalizedDomain}/ws`;
+  }
+
+  if (
+    frontendProtocol === "https:" &&
+    frontendHost.startsWith("krikbuzz-frontend")
+  ) {
+    const backendHost = frontendHost.replace("frontend", "backend");
+    return `wss://${backendHost}/ws`;
+  }
+
+  if (
+    frontendProtocol === "http:" &&
+    (frontendHost.startsWith("localhost") ||
+      frontendHost.startsWith("127.0.0.1"))
+  ) {
+    return "ws://localhost:3000/ws";
+  }
+
+  return `${frontendProtocol === "https:" ? "wss:" : "ws:"}//${frontendHost}/ws`;
+}
+
 const EMPTY: SocketState = {
   balls: [],
   chat: [],
@@ -42,28 +85,12 @@ export function useMatchSocket(matchId: string) {
         localStorage.getItem(`krikbuzz_seq_${matchId}`) ?? 0
       );
       const since = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
-      const configured = (
-        import.meta.env.VITE_WS_URL as string | undefined
-      )?.trim();
-      const backendDomain = (
+      const url = resolveWebSocketUrl(
+        window.location.host,
+        window.location.protocol,
+        import.meta.env.VITE_WS_URL as string | undefined,
         import.meta.env.VITE_BACKEND_DOMAIN as string | undefined
-      )?.trim();
-      let url: string;
-      if (configured) {
-        url = configured;
-      } else if (backendDomain) {
-        const normalizedDomain = backendDomain
-          .replace(/^https?:\/\//u, "")
-          .replace(/\/+$/u, "");
-        const protocol = normalizedDomain.includes("localhost")
-          ? "ws:"
-          : window.location.protocol === "https:"
-            ? "wss:"
-            : "ws:";
-        url = `${protocol}//${normalizedDomain}/ws`;
-      } else {
-        url = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
-      }
+      );
       const socket = new WebSocket(
         `${url}?matchId=${encodeURIComponent(matchId)}&since=${since}`
       );

@@ -257,7 +257,7 @@ describe("ball commentary worker", () => {
     }
   });
 
-  it("retries a transient commentary failure and completes the same unique job", async () => {
+  it("uses verified local commentary after a transient provider failure", async () => {
     const repository = new MemoryCommentaryRepository();
     const publisher = new MemoryCommentaryPublisher();
     repository.enqueue(createBall(1));
@@ -284,7 +284,7 @@ describe("ball commentary worker", () => {
       await waitFor(() => repository.jobs[0]?.status === "COMPLETED", 2000);
       assert.equal(repository.jobs.length, 1);
       assert.equal(repository.jobs[0]?.attempts, 2);
-      assert.equal(attempts, 2);
+      assert.equal(attempts, 1);
       assert.equal(publisher.events.length, 1);
     } finally {
       await worker.stop();

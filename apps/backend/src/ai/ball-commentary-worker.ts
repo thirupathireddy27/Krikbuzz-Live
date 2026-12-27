@@ -1,5 +1,8 @@
 import type { BallCommentaryPubSub } from "../matches/ball-pubsub.js";
-import type { GeminiAiService } from "./gemini-ai.service.js";
+import {
+  renderVerifiedDeliveryCommentary,
+  type GeminiAiService
+} from "./gemini-ai.service.js";
 import type { BallCommentaryRepository } from "./ball-commentary.repository.js";
 
 export interface BallCommentaryWorkerOptions {
@@ -25,6 +28,7 @@ export class BallCommentaryWorker {
   private loop: Promise<void> | undefined;
   private wakeTimer: (() => void) | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private lastAiRequestAt = 0;
 
   constructor(private readonly options: BallCommentaryWorkerOptions) {
     this.pollIntervalMs = options.pollIntervalMs ?? 500;
@@ -86,9 +90,21 @@ export class BallCommentaryWorker {
     }
 
     try {
+      const shouldUseAi =
+        job.ball.seq === 1 ||
+        job.ball.seq % 6 === 0 ||
+        job.ball.isWicket ||
+        job.ball.totalRuns === 4 ||
+        job.ball.totalRuns === 6;
+      const aiIntervalMs = 5_000;
+      const canCallAi =
+        shouldUseAi && Date.now() - this.lastAiRequestAt >= aiIntervalMs;
       const commentary =
         job.generatedCommentary ??
-        (await this.options.ai.generateBallCommentary(job.ball));
+        (canCallAi
+          ? ((this.lastAiRequestAt = Date.now()),
+            await this.options.ai.generateBallCommentary(job.ball))
+          : renderVerifiedDeliveryCommentary(job.ball));
       if (
         job.generatedCommentary === null &&
         !(await this.options.repository.saveGenerated(
